@@ -1,0 +1,26 @@
+# Panduan Layanan, Pembayaran, Membership & Reservasi SENJA DISEDUH
+
+## Jam Operasional & Lokasi
+- Jam Buka: Setiap hari pukul 08.00 – 23.00 WIB.
+- Jam Golden Hour (Senja Paling Favorit): Pukul 16.30 – 20.30 WIB.
+- Layanan: Dine-In (Meja Senja), Takeaway / Pickup, dan Delivery Kurir Senja.
+
+## Metode Pembayaran yang Tersedia
+1. **QRIS Instant**: Mendukung GoPay, OVO, DANA, ShopeePay, dan seluruh Mobile Banking Indonesia.
+2. **Cash ke Kasir**: Pelanggan memesan di web dan membayar tunai langsung di meja kasir dengan menunjukkan kode order (#SD-XXXX).
+3. **Bank Virtual Account (Bank VA)**: Tersedia BCA VA, Mandiri VA, BNI VA, dan BRI VA dengan verifikasi otomatis ke sistem Kasir.
+
+## Program Loyalty Membership Senja Diseduh
+Setiap transaksi Rp 1.000 menghasilkan 1 Poin Senja. Akun baru mendapat bonus awal 50 Poin setelah aktivasi via WhatsApp.
+| Tier Membership | Syarat Poin | Diskon Member | Keuntungan Utama |
+| --- | --- | --- | --- |
+| Silver Senja | 0 – 199 Poin | 5% | Diskon 5% dan notifikasi promo WhatsApp |
+| Gold Aurora | 200 – 499 Poin | 10% | Diskon 10% minuman, early booking Golden Hour, double poin Jumat |
+| Twilight VIP | 500+ Poin | 15% | Diskon 15% semua menu, prioritas Rooftop Senja, gratis 1 pastry tiap akhir pekan |
+
+## Area Reservasi Meja
+- Rooftop Senja (Sunset View)
+- Indoor Hologram Lounge (Full AC & Colokan)
+- Outdoor Garden
+- VIP Meeting Pod (Untuk komunitas / meeting hingga 30 orang)
+Cara reservasi: Login di laman pembeli, buka menu pojok kanan atas (garis strip 3), lalu pilih menu Reservasi Meja.

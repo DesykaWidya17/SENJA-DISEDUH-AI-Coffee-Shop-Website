@@ -1,0 +1,21 @@
+# SOP Internal Barista, Kasir POS & Manajemen Stok (KHUSUS STAFF / ADMIN)
+PERHATIAN: Dokumen ini bersifat internal dan hanya boleh diakses oleh role staff/admin, tidak untuk pelanggan umum.
+
+## Batas Minimum Stok Bahan Baku & Supplier Resmi
+| Kode | Bahan Baku | Batas Minimum | Harga Beli Satuan | Supplier Resmi |
+| --- | --- | --- | --- | --- |
+| INV-01 | Biji Kopi Arabika Gayo (Roast) | 10 kg | Rp 165.000/kg | Roastery Nusantara |
+| INV-02 | Biji Kopi Robusta Temanggung | 8 kg | Rp 110.000/kg | Roastery Nusantara |
+| INV-03 | Susu Segar Full Cream | 20 liter | Rp 19.500/liter | Dairy Farm Malang |
+| INV-04 | Gula Aren Cair Organik | 10 liter | Rp 35.000/liter | Koperasi Aren Banten |
+| INV-05 | Bubuk Uji Matcha Ceremonial | 4 kg | Rp 480.000/kg | Kyoto Tea Import |
+| INV-06 | Daging Sapi Wagyu Slice & Buntut | 8 kg | Rp 185.000/kg | Prime Meat Surabaya |
+| INV-07 | Croissant & Pastry Frozen Butter | 30 pcs | Rp 12.000/pcs | Le Boulangerie Supplier |
+| INV-08 | Cup Hologram 14oz + Lid + Sleeve | 250 pcs | Rp 1.850/pcs | PackIndo Custom |
+| INV-09 | Sirup Butterfly Pea & Yuzu | 6 botol | Rp 95.000/botol | Monin & Flavors ID |
+| INV-10 | Keju Gruyère & Parmesan Block | 3 kg | Rp 240.000/kg | Euro Deli Import |
+
+## Target Operasional & Margin Internal
+- Target HPP (COGS) minuman maksimal 28% dan makanan maksimal 34%.
+- Setiap order online dengan pembayaran Cash ke Kasir harus diverifikasi kasir sebelum status diubah menjadi "Sedang Diseduh Barista".
+- Kredensial default portal Admin: username admin, password 123456789 (ubah berkala melalui konfigurasi .env).

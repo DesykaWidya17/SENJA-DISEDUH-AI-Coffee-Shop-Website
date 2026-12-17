@@ -1,215 +1,550 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import axios from 'axios';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import multer from 'multer';
+
+import { createAccessToken, getCurrentAdmin, verifyPassword } from './auth.js';
+import { initDb, readDb, writeDb } from './database.js';
+import { extractTextFromBuffer } from './extractor.js';
+import { chunkText, generateAnswer, generateEmbedding, searchChunksByRole } from './rag.js';
+import {
+  getWhatsAppState,
+  logoutWhatsAppClient,
+  normalizeIndonesianPhone,
+  restartWhatsAppClient,
+  sendWhatsAppMessage,
+  startWhatsAppClient
+} from './whatsapp.js';
 
 dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BASE_DIR = path.resolve(__dirname, '..');
+const DATASET_DIR = path.join(BASE_DIR, 'dataset');
+const UPLOAD_DIR = path.join(BASE_DIR, 'uploads');
+
+if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use('/uploads', express.static(UPLOAD_DIR));
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 }
+});
 
 const PORT = process.env.PORT || 3001;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const WHATSAPP_VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || 'senja_diseduh_verify_2026';
-const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN || '';
-const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
 
-// In-memory session store for WhatsApp Looping Conversation memory
-const waSessions = new Map();
+// ---------- Seed Default Coffee Shop Knowledge Base (mirip seed_default_documents) ----------
+async function seedDefaultDocuments() {
+  if (!fs.existsSync(DATASET_DIR)) return;
+  const db = readDb();
+  if (db.documents.length > 0) return;
 
-const genAI = GEMINI_API_KEY ? new GoogleGenerativeAI(GEMINI_API_KEY) : null;
+  const pelangganRole = db.roles.find((r) => r.name.toLowerCase() === 'pelanggan');
+  const staffRole = db.roles.find((r) => r.name.toLowerCase() === 'staff');
+  if (!pelangganRole || !staffRole) return;
 
-const WA_SYSTEM_INSTRUCTION = `
-Kamu adalah "Senja AI", Virtual Barista & Concierge dari coffee shop "SENJA DISEDUH" ("Sejenak nikmati senja sambil nyeduh kopi").
-Katalog kami memiliki 28 varian Coffee, 10 Juice & Milk, 10 Mocktail, 15 Makanan Berat (Asian/Indonesia, Europe, Francis), dan 10 Makanan Ringan.
-Menu Best Seller: Senja Signature Aren Latte (28k), Twilight Hologram Cold Brew (34k), Crème Brûlée Latte (35k), Aurora Senja Fizz (34k), Nasi Goreng Kecombrang Wagyu (52k), Sop Buntut Bakar Senja (65k), Beef Bourguignon & Mash (68k), Truffle Mushroom Tagliatelle (56k), Almond Croissant Feuilleté (32k).
+  const files = fs.readdirSync(DATASET_DIR).sort();
+  for (const filename of files) {
+    const ext = path.extname(filename).toLowerCase();
+    if (!['.txt', '.md', '.pdf', '.docx', '.csv', '.xlsx'].includes(ext)) continue;
 
-ATURAN MUTLAK LOOPING CONVERSATION:
-1. Jawab pertanyaan pelanggan secara ramah, jelas, dan akurat.
-2. JANGAN PERNAH mengakhiri jawaban tanpa pertanyaan lanjutan! Selalu lakukan LOOPING (bertanya kembali menggali kebutuhan pelanggan: rasa, makanan pendamping, dine-in/delivery, jam kedatangan, atau konfirmasi checkout) sampai kebutuhan pelanggan benar-benar terpenuhi dan pesanan tercatat.
-3. Simpan konteks percakapan sebelumnya agar alur bertanya terasa natural seperti barista profesional.
-`;
+    const fullPath = path.join(DATASET_DIR, filename);
+    const buffer = fs.readFileSync(fullPath);
 
-// Fallback intelligent looping engine if GEMINI_API_KEY is not yet configured in .env
-function generateFallbackLoopingReply(userMessage, history = []) {
-  const msg = userMessage.toLowerCase();
-  if (msg.includes('halo') || msg.includes('hai') || msg.includes('p') || msg.includes('menu')) {
-    return `Selamat datang di *SENJA DISEDUH* — _Sejenak nikmati senja sambil nyeduh kopi_ ✨\n\nKami punya 73 pilihan menu spesial hari ini! Untuk yang paling *Best Seller*:\n☕ *Senja Signature Aren Latte* (Rp 28.000)\n🌌 *Twilight Hologram Cold Brew* (Rp 34.000)\n🥐 *Almond Croissant Feuilleté* (Rp 32.000)\n🥩 *Beef Bourguignon & Mash* (Rp 68.000)\n\nBiar Senja AI bantu pilihkan yang paling pas, Kakak lagi pengen minuman yang *creamy manis*, *kopi strong*, atau *mocktail segar* nih?`;
-  }
-  if (msg.includes('kopi') || msg.includes('coffee') || msg.includes('latte') || msg.includes('creamy') || msg.includes('strong')) {
-    return `Pilihan mantap! Untuk pecinta kopi, *Senja Signature Aren Latte* (28k) dan *Crème Brûlée Latte* (35k) jadi favorit utama di jam senja. Kalau suka yang segar beraroma citrus, *Twilight Hologram Cold Brew* (34k) wajib dicoba.\n\nMau sekalian dipasangkan dengan camilan seperti *Almond Croissant* (32k) atau makanan berat *Nasi Goreng Kecombrang Wagyu* (52k) Kak?`;
-  }
-  if (msg.includes('makan') || msg.includes('lapar') || msg.includes('croissant') || msg.includes('wagyu') || msg.includes('berat')) {
-    return `Siap! Dapur kami menyajikan hidangan *Indonesia/Asian, Europe, hingga Francis*:\n🇮🇩 *Nasi Goreng Kecombrang Wagyu* — Rp 52.000 (Best Seller)\n🇫🇷 *Beef Bourguignon & Mash* — Rp 68.000 (Best Seller)\n🇮🇹 *Truffle Mushroom Tagliatelle* — Rp 56.000\n\nPesanan ini rencananya untuk *Dine-In* menikmati suasana senja di kafe atau *Delivery/Pickup* Kak? Dan mau dipesan berapa porsi?`;
-  }
-  if (msg.includes('dine') || msg.includes('delivery') || msg.includes('pesan') || msg.includes('order') || msg.includes('porsi')) {
-    return `Noted Kak! Pesanan sudah Senja AI rangkum dalam antrean prioritas. Boleh informasikan *atas nama siapa* dan *metode pembayaran* yang diinginkan (QRIS / Transfer Bank) agar langsung kami teruskan ke sistem Kasir?`;
-  }
-  return `Baik Kak, Senja AI catat kebutuhannya! Selain itu, apakah Kakak perlu rekomendasi minuman pendamping dari 28 varian kopi & 10 mocktail kami, atau sudah siap kami buatkan link checkout pesanannya sekarang?`;
-}
-
-async function getLoopingAIResponse(sessionId, userText) {
-  const history = waSessions.get(sessionId) || [];
-  history.push({ role: 'user', text: userText });
-
-  let replyText = '';
-  if (genAI) {
+    let extractedText = '';
     try {
-      const model = genAI.getGenerativeModel({
-        model: 'gemini-2.0-flash',
-        systemInstruction: WA_SYSTEM_INSTRUCTION,
-      });
-      const chatHistory = history.slice(0, -1).map(h => ({
-        role: h.role === 'user' ? 'user' : 'model',
-        parts: [{ text: h.text }]
-      }));
-      const chat = model.startChat({ history: chatHistory });
-      const result = await chat.sendMessage(userText);
-      replyText = result.response.text();
-    } catch (err) {
-      console.error('Gemini API error, using fallback looping engine:', err.message);
-      replyText = generateFallbackLoopingReply(userText, history);
+      extractedText = await extractTextFromBuffer(buffer, filename);
+    } catch {
+      continue;
     }
-  } else {
-    replyText = generateFallbackLoopingReply(userText, history);
+    if (!extractedText) continue;
+
+    const chunks = chunkText(extractedText);
+    if (chunks.length === 0) continue;
+
+    const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const storedFilename = `default_${safeName}`;
+    fs.writeFileSync(path.join(UPLOAD_DIR, storedFilename), buffer);
+
+    db.counters.documents += 1;
+    const docId = db.counters.documents;
+    const docTitle = path.basename(filename, ext).replace(/_/g, ' ');
+    const now = new Date().toISOString();
+
+    db.documents.push({
+      id: docId,
+      title: docTitle,
+      filename: storedFilename,
+      file_type: ext.replace('.', '') || 'txt',
+      total_chunks: chunks.length,
+      is_active: true,
+      uploaded_at: now
+    });
+
+    // SOP Internal hanya untuk role 'staff' (RBAC isolation), dokumen lain untuk 'pelanggan' & 'staff'
+    const isStaffOnly = filename.toLowerCase().includes('sop_internal');
+    const targetRoleIds = isStaffOnly ? [staffRole.id] : [pelangganRole.id, staffRole.id];
+
+    for (const rid of targetRoleIds) {
+      db.document_roles.push({ document_id: docId, role_id: rid });
+    }
+
+    chunks.forEach((ch, idx) => {
+      db.counters.chunks += 1;
+      db.document_chunks.push({
+        id: db.counters.chunks,
+        document_id: docId,
+        chunk_index: idx,
+        text: ch,
+        embedding: generateEmbedding(ch)
+      });
+    });
   }
 
-  history.push({ role: 'model', text: replyText });
-  waSessions.set(sessionId, history.slice(-20)); // keep last 20 turns
-  return { reply: replyText, turns: history.length };
+  writeDb(db);
 }
 
-// 1. Health & API Status Endpoint
+// ---------- 1. Health & Status ----------
 app.get('/api/status', (req, res) => {
+  const wa = getWhatsAppState();
   res.json({
-    service: 'SENJA DISEDUH AI & WhatsApp Gateway',
+    service: 'SENJA DISEDUH RAG & WhatsApp QR Gateway',
     status: 'ONLINE',
-    geminiConfigured: Boolean(GEMINI_API_KEY),
-    whatsappCloudConfigured: Boolean(WHATSAPP_ACCESS_TOKEN && WHATSAPP_PHONE_NUMBER_ID),
-    activeSessions: waSessions.size,
+    whatsappStatus: wa.status,
+    whatsappPhone: wa.connectedPhone,
+    groqConfigured: Boolean((process.env.GROQ_API_KEY || '').trim()),
+    geminiConfigured: Boolean((process.env.GEMINI_API_KEY || '').trim() && !process.env.GEMINI_API_KEY.includes('your_gemini')),
     timestamp: new Date().toISOString()
   });
 });
 
-// 2. Interactive Chat Endpoint (Used by Web Live WA Simulator & Frontend)
-app.post('/api/chat/looping', async (req, res) => {
-  const { sessionId = 'web-guest', message } = req.body;
-  if (!message) return res.status(400).json({ error: 'Message is required' });
+// ---------- 2. Admin JWT Auth (mirip /api/auth/login & /api/auth/me) ----------
+app.post('/api/auth/login', (req, res) => {
+  const { username = '', password = '' } = req.body || {};
+  const db = readDb();
+  const admin = db.admins.find((a) => a.username === username.trim());
 
-  const response = await getLoopingAIResponse(sessionId, message);
-  res.json({
+  if (!admin || !verifyPassword(password, admin.password_hash)) {
+    return res.status(401).json({ detail: 'Username atau password admin salah.' });
+  }
+
+  const token = createAccessToken(admin.username, admin.id);
+  return res.json({ success: true, token, username: admin.username, role: 'admin' });
+});
+
+app.get('/api/auth/me', getCurrentAdmin, (req, res) => {
+  res.json({ success: true, admin: req.admin });
+});
+
+// ---------- 3. WhatsApp QR Barcode Endpoints (Tanpa Meta Cloud API) ----------
+app.get('/api/whatsapp/qr', (req, res) => {
+  res.json({ success: true, ...getWhatsAppState() });
+});
+
+app.post('/api/whatsapp/connect', async (req, res) => {
+  const state = await startWhatsAppClient();
+  res.json({ success: true, ...state });
+});
+
+app.post('/api/whatsapp/restart', async (req, res) => {
+  const state = await restartWhatsAppClient();
+  res.json({ success: true, ...state });
+});
+
+app.post('/api/whatsapp/logout', async (req, res) => {
+  const state = await logoutWhatsAppClient();
+  res.json({ success: true, ...state });
+});
+
+// ---------- 4. User Registration Activation via Linked WhatsApp QR ----------
+app.post('/api/auth/send-activation', async (req, res) => {
+  const { name = 'Member Senja', phone, email, activationLink } = req.body || {};
+  if (!phone || !activationLink) {
+    return res.status(400).json({ error: 'Nomor WhatsApp dan link aktivasi wajib diisi.' });
+  }
+
+  const normalizedPhone = normalizeIndonesianPhone(phone);
+  const waMessage = [
+    `Halo *${name}*! 👋`,
+    ``,
+    `Terima kasih sudah mendaftar akun di *SENJA DISEDUH* ("Sejenak nikmati senja sambil nyeduh kopi").`,
+    `Email terdaftar: ${email || '-'}`,
+    ``,
+    `Klik link aktivasi berikut untuk mengaktifkan akun Anda agar bisa login dan mulai memesan:`,
+    `${activationLink}`,
+    ``,
+    `_Abaikan pesan ini jika Anda tidak merasa mendaftar._`
+  ].join('\n');
+
+  const directSend = await sendWhatsAppMessage(phone, waMessage);
+
+  return res.json({
     success: true,
-    sessionId,
-    reply: response.reply,
-    loopTurn: Math.ceil(response.turns / 2),
-    engine: GEMINI_API_KEY ? 'Gemini 2.0 Flash (RCTF Looping)' : 'Local RCTF Looping Engine'
+    deliveryMode: directSend.sent ? 'whatsapp_qr_direct' : 'wa_preview',
+    phone: normalizedPhone,
+    message: waMessage,
+    waUrl: `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(waMessage)}`
   });
 });
 
-// 3. Meta WhatsApp Cloud API Webhook Verification (GET)
-app.get('/api/webhook/whatsapp', (req, res) => {
-  const mode = req.query['hub.mode'];
-  const token = req.query['hub.verify_token'];
-  const challenge = req.query['hub.challenge'];
-
-  if (mode === 'subscribe' && token === WHATSAPP_VERIFY_TOKEN) {
-    console.log('✅ WhatsApp Webhook verified successfully!');
-    return res.status(200).send(challenge);
-  }
-  return res.sendStatus(403);
+// ---------- 5. Role CRUD (RBAC Management) ----------
+app.get('/api/roles', (req, res) => {
+  const db = readDb();
+  const roles = db.roles.map((r) => ({
+    ...r,
+    document_count: db.document_roles.filter((dr) => dr.role_id === r.id).length
+  }));
+  res.json({ success: true, roles });
 });
 
-// 4. Meta WhatsApp Cloud API Incoming Message Webhook (POST)
-app.post('/api/webhook/whatsapp', async (req, res) => {
+app.post('/api/roles', getCurrentAdmin, (req, res) => {
+  const roleName = String(req.body?.name || '').trim().toLowerCase();
+  const description = String(req.body?.description || '').trim();
+  if (!roleName) return res.status(400).json({ detail: 'Nama role tidak boleh kosong.' });
+
+  const db = readDb();
+  if (db.roles.some((r) => r.name.toLowerCase() === roleName)) {
+    return res.status(400).json({ detail: `Role '${roleName}' sudah ada.` });
+  }
+
+  db.counters.roles += 1;
+  const newRole = {
+    id: db.counters.roles,
+    name: roleName,
+    description,
+    created_at: new Date().toISOString()
+  };
+  db.roles.push(newRole);
+  writeDb(db);
+
+  res.status(201).json({ success: true, role: newRole });
+});
+
+app.delete('/api/roles/:roleId', getCurrentAdmin, (req, res) => {
+  const roleId = Number(req.params.roleId);
+  const db = readDb();
+  const found = db.roles.find((r) => r.id === roleId);
+  if (!found) return res.status(404).json({ detail: 'Role tidak ditemukan.' });
+
+  db.roles = db.roles.filter((r) => r.id !== roleId);
+  db.document_roles = db.document_roles.filter((dr) => dr.role_id !== roleId);
+  writeDb(db);
+
+  res.json({ success: true, message: `Role '${found.name}' berhasil dihapus.` });
+});
+
+// ---------- 6. Document Knowledge Base Routes (Admin Only) ----------
+app.get('/api/documents', getCurrentAdmin, (req, res) => {
+  const db = readDb();
+  const docs = [...db.documents]
+    .sort((a, b) => b.id - a.id)
+    .map((doc) => {
+      const roleIds = db.document_roles
+        .filter((dr) => dr.document_id === doc.id)
+        .map((dr) => dr.role_id);
+      const roles = db.roles
+        .filter((r) => roleIds.includes(r.id))
+        .map((r) => ({ id: r.id, name: r.name }));
+      return { ...doc, roles };
+    });
+
+  res.json({ success: true, documents: docs });
+});
+
+app.get('/api/documents/:docId/chunks', getCurrentAdmin, (req, res) => {
+  const docId = Number(req.params.docId);
+  const db = readDb();
+  const doc = db.documents.find((d) => d.id === docId);
+  if (!doc) return res.status(404).json({ detail: 'Dokumen tidak ditemukan.' });
+
+  const chunks = db.document_chunks
+    .filter((c) => c.document_id === docId)
+    .sort((a, b) => a.chunk_index - b.chunk_index)
+    .map((c) => ({ chunk_index: c.chunk_index, text: c.text }));
+
+  res.json({ success: true, document: doc, chunks });
+});
+
+app.post('/api/documents/upload', getCurrentAdmin, upload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ detail: 'File wajib dipilih.' });
+
+  let parsedRoleIds = [];
   try {
-    const body = req.body;
-    if (body.object === 'whatsapp_business_account') {
-      const entry = body.entry?.[0];
-      const changes = entry?.changes?.[0];
-      const value = changes?.value;
-      const messageObj = value?.messages?.[0];
-
-      if (messageObj && messageObj.type === 'text') {
-        const fromPhone = messageObj.from;
-        const incomingText = messageObj.text.body;
-
-        console.log(`📩 [WA Incoming] Dari ${fromPhone}: ${incomingText}`);
-        const { reply } = await getLoopingAIResponse(fromPhone, incomingText);
-
-        // Send reply back to customer via Meta WhatsApp Cloud API
-        if (WHATSAPP_ACCESS_TOKEN && WHATSAPP_PHONE_NUMBER_ID) {
-          await axios.post(
-            `https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`,
-            {
-              messaging_product: 'whatsapp',
-              to: fromPhone,
-              type: 'text',
-              text: { body: reply }
-            },
-            {
-              headers: {
-                Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
-                'Content-Type': 'application/json'
-              }
-            }
-          );
-          console.log(`📤 [WA Replied] Ke ${fromPhone}`);
-        }
-      }
-      return res.sendStatus(200);
-    }
-    return res.sendStatus(404);
-  } catch (error) {
-    console.error('WhatsApp Webhook Error:', error.message);
-    return res.sendStatus(500);
+    const rawIds = String(req.body?.role_ids || '').trim();
+    parsedRoleIds = rawIds.startsWith('[')
+      ? JSON.parse(rawIds).map(Number)
+      : rawIds.split(',').map((x) => Number(x.trim())).filter(Boolean);
+  } catch {
+    return res.status(400).json({ detail: 'Format role_ids tidak valid.' });
   }
+
+  if (parsedRoleIds.length === 0) {
+    return res.status(400).json({ detail: 'Pilih minimal satu role untuk dokumen ini.' });
+  }
+
+  let extractedText = '';
+  try {
+    extractedText = await extractTextFromBuffer(req.file.buffer, req.file.originalname);
+  } catch (err) {
+    return res.status(400).json({ detail: err.message });
+  }
+
+  if (!extractedText) {
+    return res.status(400).json({ detail: 'Teks tidak dapat diekstrak dari dokumen ini.' });
+  }
+
+  const chunks = chunkText(extractedText);
+  if (chunks.length === 0) {
+    return res.status(400).json({ detail: 'Dokumen tidak menghasilkan chunk teks.' });
+  }
+
+  const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const storedFilename = `${Date.now()}_${safeName}`;
+  fs.writeFileSync(path.join(UPLOAD_DIR, storedFilename), req.file.buffer);
+
+  const ext = path.extname(req.file.originalname).replace('.', '').toLowerCase() || 'txt';
+  const docTitle = String(req.body?.title || '').trim() || path.basename(req.file.originalname, path.extname(req.file.originalname));
+
+  const db = readDb();
+  db.counters.documents += 1;
+  const docId = db.counters.documents;
+
+  db.documents.push({
+    id: docId,
+    title: docTitle,
+    filename: storedFilename,
+    file_type: ext,
+    total_chunks: chunks.length,
+    is_active: true,
+    uploaded_at: new Date().toISOString()
+  });
+
+  for (const rid of parsedRoleIds) {
+    if (db.roles.some((r) => r.id === rid)) {
+      db.document_roles.push({ document_id: docId, role_id: rid });
+    }
+  }
+
+  chunks.forEach((ch, idx) => {
+    db.counters.chunks += 1;
+    db.document_chunks.push({
+      id: db.counters.chunks,
+      document_id: docId,
+      chunk_index: idx,
+      text: ch,
+      embedding: generateEmbedding(ch)
+    });
+  });
+
+  writeDb(db);
+  res.status(201).json({
+    success: true,
+    message: `Dokumen '${docTitle}' berhasil diunggah (${chunks.length} chunks).`,
+    document_id: docId
+  });
 });
 
-// 5. Multi-Agent Team Discussion Orchestrator Endpoint
+app.patch('/api/documents/:docId/toggle', getCurrentAdmin, (req, res) => {
+  const docId = Number(req.params.docId);
+  const db = readDb();
+  const doc = db.documents.find((d) => d.id === docId);
+  if (!doc) return res.status(404).json({ detail: 'Dokumen tidak ditemukan.' });
+
+  doc.is_active = !doc.is_active;
+  writeDb(db);
+
+  res.json({
+    success: true,
+    is_active: doc.is_active,
+    message: `Dokumen '${doc.title}' berhasil ${doc.is_active ? 'diaktifkan' : 'dinonaktifkan'}.`
+  });
+});
+
+app.delete('/api/documents/:docId', getCurrentAdmin, (req, res) => {
+  const docId = Number(req.params.docId);
+  const db = readDb();
+  const doc = db.documents.find((d) => d.id === docId);
+  if (!doc) return res.status(404).json({ detail: 'Dokumen tidak ditemukan.' });
+
+  db.documents = db.documents.filter((d) => d.id !== docId);
+  db.document_roles = db.document_roles.filter((dr) => dr.document_id !== docId);
+  db.document_chunks = db.document_chunks.filter((dc) => dc.document_id !== docId);
+  writeDb(db);
+
+  const filePath = path.join(UPLOAD_DIR, doc.filename);
+  if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+
+  res.json({ success: true, message: `Dokumen '${doc.title}' berhasil dihapus.` });
+});
+
+// ---------- 7. Public RAG Chat Route (Role-Filtered RBAC) ----------
+app.post('/api/chat', async (req, res) => {
+  const question = String(req.body?.question || '').trim();
+  const roleName = String(req.body?.role || 'pelanggan').trim().toLowerCase();
+
+  if (!question) return res.status(400).json({ detail: 'Pertanyaan tidak boleh kosong.' });
+
+  const db = readDb();
+  const roleRow = db.roles.find((r) => r.name.toLowerCase() === roleName);
+  if (!roleRow) return res.status(404).json({ detail: `Role '${roleName}' tidak ditemukan.` });
+
+  const relevantChunks = searchChunksByRole(question, roleRow.name, 5, 0.16);
+  const result = await generateAnswer(question, roleRow.name, relevantChunks);
+
+  res.json({
+    success: true,
+    role: roleRow.name,
+    answer: result.answer,
+    sources: result.sources,
+    provider: result.provider,
+    model: result.model
+  });
+});
+
+// Backward-compatible alias for floating chat widget
+app.post('/api/chat/looping', async (req, res) => {
+  const message = String(req.body?.message || '').trim();
+  const role = String(req.body?.role || 'pelanggan').trim().toLowerCase();
+  if (!message) return res.status(400).json({ error: 'Message is required' });
+
+  const relevantChunks = searchChunksByRole(message, role, 5, 0.16);
+  const result = await generateAnswer(message, role, relevantChunks);
+
+  res.json({
+    success: true,
+    reply: result.answer,
+    sources: result.sources,
+    engine: `${result.provider.toUpperCase()} (${result.model}) • RAG RBAC`
+  });
+});
+
+// ---------- 8. Public Document Preview Modal (Role-Filtered) ----------
+app.get('/api/public/documents/:docId', async (req, res) => {
+  const docId = Number(req.params.docId);
+  const roleName = String(req.query.role || 'pelanggan').trim().toLowerCase();
+  const db = readDb();
+
+  const roleRow = db.roles.find((r) => r.name.toLowerCase() === roleName);
+  const doc = db.documents.find((d) => d.id === docId && d.is_active !== false);
+  const allowed = roleRow && doc && db.document_roles.some((dr) => dr.document_id === doc.id && dr.role_id === roleRow.id);
+
+  if (!allowed) {
+    return res.status(404).json({ detail: 'Dokumen tidak ditemukan atau tidak tersedia untuk role ini.' });
+  }
+
+  let fullText = '';
+  const filePath = path.join(UPLOAD_DIR, doc.filename);
+  if (fs.existsSync(filePath)) {
+    try {
+      fullText = await extractTextFromBuffer(fs.readFileSync(filePath), doc.filename);
+    } catch {
+      fullText = '';
+    }
+  }
+  if (!fullText) {
+    fullText = db.document_chunks
+      .filter((c) => c.document_id === doc.id)
+      .sort((a, b) => a.chunk_index - b.chunk_index)
+      .map((c) => c.text)
+      .join('\n\n');
+  }
+
+  res.json({
+    success: true,
+    document: doc,
+    url: `/uploads/${doc.filename}`,
+    content: fullText
+  });
+});
+
+// ---------- 9. AI Usage & Quota Monitoring (mirip /api/admin/groq-quota) ----------
+app.get('/api/admin/ai-quota', getCurrentAdmin, (req, res) => {
+  const db = readDb();
+  const logs = db.ai_usage_logs || [];
+  const groqKey = (process.env.GROQ_API_KEY || '').trim();
+  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const todayLogs = logs.filter((l) => String(l.created_at || '').startsWith(todayPrefix));
+  const latestWithLimits = logs.find((l) => l.limit_requests !== null || l.limit_tokens !== null) || null;
+
+  res.json({
+    success: true,
+    has_groq_key: Boolean(groqKey && !groqKey.includes('your_groq')),
+    has_gemini_key: Boolean(geminiKey && !geminiKey.includes('your_gemini')),
+    configured_model: groqKey ? (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile') : 'gemini-2.0-flash',
+    latest: latestWithLimits,
+    today: {
+      requests_today: todayLogs.length,
+      total_tokens_today: todayLogs.reduce((acc, l) => acc + (l.total_tokens || 0), 0)
+    },
+    total: {
+      total_requests: logs.length,
+      total_tokens: logs.reduce((acc, l) => acc + (l.total_tokens || 0), 0)
+    },
+    recent_logs: logs.slice(0, 10)
+  });
+});
+
+// ---------- 10. Multi-Agent Team Discussion Orchestrator ----------
 app.post('/api/agents/discuss', async (req, res) => {
-  const { period = 'Harian', topic, businessSnapshot } = req.body;
+  const { period = 'Harian', businessSnapshot } = req.body;
   const { revenue = 0, expense = 0, lowStockItems = [], topMenu = 'Senja Signature Aren Latte', leadsCount = 5 } = businessSnapshot || {};
   const netProfit = revenue - expense;
 
-  const fallbackDiscussion = {
+  res.json({
     period,
     timestamp: new Date().toLocaleString('id-ID'),
     agents: [
       {
         agent: 'Finance Agent',
         role: 'Analis Arus Kas & Profitabilitas',
-        message: `Laporan ${period}: Total pemasukan tercatat Rp ${revenue.toLocaleString('id-ID')} dengan pengeluaran Rp ${expense.toLocaleString('id-ID')}. Laba bersih sementara berada di angka Rp ${netProfit.toLocaleString('id-ID')} (Margin ${revenue > 0 ? Math.round((netProfit/revenue)*100) : 0}%). Arus kas QRIS mendominasi 74% transaksi.`
+        message: `Laporan ${period}: Total pemasukan tercatat Rp ${revenue.toLocaleString('id-ID')} dengan pengeluaran Rp ${expense.toLocaleString('id-ID')}. Laba bersih sementara berada di angka Rp ${netProfit.toLocaleString('id-ID')} (Margin ${revenue > 0 ? Math.round((netProfit / revenue) * 100) : 0}%).`
       },
       {
         agent: 'Logistics & Stock Agent',
         role: 'Pengawas Gudang & Bahan Baku',
         message: lowStockItems.length > 0
-          ? `PERINGATAN STOK: Terdapat ${lowStockItems.length} bahan baku di bawah batas minimum (${lowStockItems.map(i => i.name).join(', ')}). Disarankan segera PO hari ini agar operasional shift sore-malam tidak terhambat.`
-          : `Seluruh stok biji kopi, susu segar, sirup mocktail, dan bahan dapur Indonesia/Europe/Francis dalam kondisi aman di atas batas minimum.`
+          ? `PERINGATAN STOK: Terdapat ${lowStockItems.length} bahan baku di bawah batas minimum (${lowStockItems.map((i) => i.name).join(', ')}).`
+          : `Seluruh stok bahan baku dalam kondisi aman di atas batas minimum.`
       },
       {
         agent: 'Sales & POS Agent',
         role: 'Analis Penjualan & Performa Menu',
-        message: `Menu terlaris dipimpin oleh ${topMenu}, diikuti Twilight Hologram Cold Brew dan Almond Croissant Feuilleté. Jam puncak transaksi terjadi pukul 16.30 - 20.30 WIB (Golden Hour Senja).`
+        message: `Menu terlaris dipimpin oleh ${topMenu}, diikuti Twilight Hologram Cold Brew dan Almond Croissant Feuilleté.`
       },
       {
         agent: 'Social Media & WA Lead Agent',
-        role: 'Analis Konversi Sosmed & Chatbot WA',
-        message: `Tercatat ${leadsCount} prospek aktif dari Instagram DM, TikTok, dan WhatsApp AI Chatbot. Teknik looping conversation berhasil meningkatkan rata-rata item per keranjang (upselling croissant & mocktail) sebesar +28%.`
+        role: 'Analis Konversi Sosmed & WhatsApp QR RAG Bot',
+        message: `Tercatat ${leadsCount} prospek aktif dari Sosmed & WhatsApp QR RAG Chatbot.`
       },
       {
         agent: 'AI Manager (Orchestrator)',
         role: 'Sintesis Keputusan untuk Manager',
-        message: `REKOMENDASI UTAMA UNTUK MANAGER (${period.toUpperCase()}): (1) Setujui budget restock bahan baku prioritas; (2) Jalankan promo bundling "Senja Pairing: Kopi + Croissant" pukul 16.00-19.00; (3) Follow-up prospek reservasi grup dari WhatsApp & IG DM.`
+        message: `REKOMENDASI UTAMA (${period.toUpperCase()}): Setujui restock prioritas, jalankan promo Senja Pairing, dan pantau Knowledge Base RAG.`
       }
     ]
-  };
-
-  res.json(fallbackDiscussion);
+  });
 });
 
-app.listen(PORT, () => {
-  console.log(`🌅 SENJA DISEDUH Server berjalan di http://localhost:${PORT}`);
-});
+// Initialize DB, Seed Coffee Shop Dataset & Start Server
+initDb();
+seedDefaultDocuments()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`🌅 SENJA DISEDUH Server berjalan di http://localhost:${PORT}`);
+      if (String(process.env.WA_QR_AUTOSTART || 'true').toLowerCase() === 'true') {
+        startWhatsAppClient();
+      }
+    });
+  })
+  .catch((err) => {
+    console.error('Startup error:', err);
+  });

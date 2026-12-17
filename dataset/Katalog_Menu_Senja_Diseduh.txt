@@ -1,0 +1,38 @@
+# Katalog Menu Resmi SENJA DISEDUH
+Tagline: "Sejenak nikmati senja sambil nyeduh kopi"
+Total Menu: 73 varian (28 Coffee, 10 Juice & Milk, 10 Mocktail, 15 Makanan Berat, 10 Makanan Ringan).
+
+## Menu Best Seller Paling Favorit
+| Nama Menu | Kategori | Asal | Harga |
+| --- | --- | --- | --- |
+| Senja Signature Aren Latte | Coffee | Indonesia | Rp 28.000 |
+| Twilight Hologram Cold Brew | Coffee | Fusion | Rp 34.000 |
+| Caramel Macchiato Cloud | Coffee | Europe | Rp 32.000 |
+| Spanish Condensed Latte | Coffee | Europe | Rp 30.000 |
+| Pandan Klepon Latte | Coffee | Indonesia | Rp 31.000 |
+| Crème Brûlée Latte | Coffee | Francis | Rp 35.000 |
+| Uji Matcha Ceremonial Latte | Juice & Milk | Asian | Rp 32.000 |
+| Chocolat Chaud Paris | Juice & Milk | Francis | Rp 33.000 |
+| Aurora Senja Fizz | Mocktail | Fusion | Rp 34.000 |
+| Lychee Rose Elixir | Mocktail | Francis | Rp 32.000 |
+| Nasi Goreng Kecombrang Wagyu | Makanan Berat | Indonesia | Rp 52.000 |
+| Sop Buntut Bakar Senja | Makanan Berat | Indonesia | Rp 65.000 |
+| Beef Bourguignon & Mash | Makanan Berat | Francis | Rp 68.000 |
+| Truffle Mushroom Tagliatelle | Makanan Berat | Europe | Rp 56.000 |
+| Almond Croissant Feuilleté | Makanan Ringan | Francis | Rp 32.000 |
+| Truffle Parmesan French Fries | Makanan Ringan | Europe | Rp 32.000 |
+| Pisang Goreng Madu Wijaya & Keju | Makanan Ringan | Indonesia | Rp 25.000 |
+
+## Daftar Menu Minuman Coffee (28 Varian)
+- Senja Signature Aren Latte (Rp 28.000): House-blend Arabika Gayo & Robusta Temanggung dengan gula aren organik.
+- Twilight Hologram Cold Brew (Rp 34.000): Cold brew 18 jam dengan infused butterfly pea dan citrus foam.
+- Caramel Macchiato Cloud (Rp 32.000), Café au Lait Parisien (Rp 30.000), Single Origin Espresso (Rp 20.000), Double Ristretto (Rp 23.000), Classic Americano (Rp 22.000), Long Black Mandailing (Rp 24.000), Cappuccino Klasik (Rp 27.000), Flat White Velvet (Rp 29.000), Caffè Latte Original (Rp 27.000), Spanish Condensed Latte (Rp 30.000), Pandan Klepon Latte (Rp 31.000), Kopi Tubruk Gayo Heritage (Rp 19.000), V60 Manual Brew Flores Bajawa (Rp 32.000), Japanese Iced Coffee Kintamani (Rp 33.000), Vietnamese Drip Cà Phê Sữa Đá (Rp 26.000), Café Brûlot Spiced (Rp 35.000), Crème Brûlée Latte (Rp 35.000), Noisette Espresso (Rp 25.000), Hazelnut Praline Latte (Rp 32.000), Mocha Dark Valrhona (Rp 34.000), Dirty Matcha Espresso (Rp 34.000), Sea Salt Butterscotch Latte (Rp 33.000), Affogato Vanilla Bean (Rp 31.000), Tiramisu Mascarpone Coffee (Rp 36.000), Biscoff Lotus Crunch Latte (Rp 35.000), Yuzu Espresso Tonic (Rp 33.000).
+
+## Daftar Menu Juice, Milk & Mocktail (20 Varian)
+- Juice & Milk: Uji Matcha Ceremonial Latte (Rp 32.000), Hojicha Roasted Milk (Rp 30.000), Chocolat Chaud Paris (Rp 33.000), Strawberry Velvet Fresh Milk (Rp 29.000), Mango Sticky Milk (Rp 30.000), Avocado Choco Lava Juice (Rp 29.000), Cold Pressed Golden Sunset (Rp 28.000), Green Detox Emerald Juice (Rp 28.000), Taro Velvet Hokkaido Milk (Rp 29.000), Chai Masala Spiced Milk (Rp 28.000).
+- Mocktail: Aurora Senja Fizz (Rp 34.000), Virgin Mojito Mint Breeze (Rp 29.000), Lychee Rose Elixir (Rp 32.000), Yuzu Peach Sparkle (Rp 32.000), Hibiscus Berry Sangria (Rp 33.000), Passionfruit Basil Smash (Rp 30.000), Lavender Lemonade Mist (Rp 31.000), Tamarind Ginger Mule (Rp 29.000), Blue Lagoon Coconut (Rp 31.000), Earl Grey Citrus Negroni Zero (Rp 34.000).
+
+## Daftar Menu Makanan Berat & Makanan Ringan (25 Varian)
+- Makanan Berat Indonesia & Asian: Nasi Goreng Kecombrang Wagyu (Rp 52.000), Sop Buntut Bakar Senja (Rp 65.000), Ayam Betutu Sambal Matah Bali (Rp 46.000), Beef Rendang Rice Bowl (Rp 48.000), Chicken Katsu Curry Donburi (Rp 45.000), Korean Bulgogi Beef Bibimbap (Rp 49.000), Thai Basil Chicken Pad Kra Pao (Rp 42.000).
+- Makanan Berat Europe & Francis: Beef Bourguignon & Mash (Rp 68.000), Duck Confit à l'Orange (Rp 72.000), Chicken Cordon Bleu Parisienne (Rp 54.000), Ratatouille & Herb Grilled Chicken (Rp 50.000), Truffle Mushroom Tagliatelle (Rp 56.000), Spaghetti Aglio e Olio Smoked Salmon (Rp 54.000), Classic Fish & Chips Tartar (Rp 48.000), Swedish Meatballs & Lingonberry (Rp 52.000).
+- Makanan Ringan / Snack: Almond Croissant Feuilleté (Rp 32.000), Pain au Chocolat Valrhona (Rp 30.000), Quiche Lorraine Mini Trio (Rp 34.000), Crème Brûlée Tartlet (Rp 29.000), Truffle Parmesan French Fries (Rp 32.000), Churros Cinnamon Dark Choco (Rp 28.000), Bruschetta Tomato Basil & Feta (Rp 29.000), Pisang Goreng Madu Wijaya & Keju (Rp 25.000), Tahu Cabe Garam Crispy Senja (Rp 24.000), Dimsum Mentai Platter 6 pcs (Rp 33.000).

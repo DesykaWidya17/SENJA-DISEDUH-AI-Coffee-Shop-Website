@@ -3,36 +3,61 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    background-color: #0B0914;
-    background-image: 
-      radial-gradient(at 12% 18%, rgba(236, 72, 153, 0.16) 0px, transparent 50%),
-      radial-gradient(at 88% 12%, rgba(56, 189, 248, 0.16) 0px, transparent 50%),
-      radial-gradient(at 50% 85%, rgba(168, 85, 247, 0.18) 0px, transparent 55%),
-      radial-gradient(at 85% 75%, rgba(251, 146, 60, 0.12) 0px, transparent 45%);
-    background-attachment: fixed;
+  html,
+  body,
+  #root {
     min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: #07050f;
+    background-image:
+      radial-gradient(at 10% 12%, rgba(236, 72, 153, 0.18) 0px, transparent 48%),
+      radial-gradient(at 90% 10%, rgba(56, 189, 248, 0.16) 0px, transparent 48%),
+      radial-gradient(at 50% 85%, rgba(168, 85, 247, 0.18) 0px, transparent 55%),
+      radial-gradient(at 82% 72%, rgba(251, 146, 60, 0.13) 0px, transparent 45%);
+    background-attachment: fixed;
+    color: #f8fafc;
   }
 }
 
-/* Holographic Card & Border Effects */
+/* Subtle architectural grid overlay for full-screen depth */
+.senja-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Holographic Card & Surface Effects */
 .holo-glass {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 32px 0 rgba(10, 6, 28, 0.55);
+  box-shadow: 0 10px 36px 0 rgba(6, 4, 18, 0.6);
+}
+
+.holo-glass-strong {
+  background: linear-gradient(155deg, rgba(19, 15, 38, 0.94) 0%, rgba(10, 8, 22, 0.97) 100%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 60px rgba(4, 2, 14, 0.85);
 }
 
 .holo-card-hover {
-  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
 }
+
 .holo-card-hover:hover {
-  transform: translateY(-8px) scale(1.015);
+  transform: translateY(-6px);
   border-color: rgba(244, 114, 182, 0.55);
-  box-shadow: 
-    0 20px 40px -12px rgba(168, 85, 247, 0.35),
-    0 0 24px rgba(56, 189, 248, 0.25);
+  box-shadow:
+    0 20px 42px -12px rgba(168, 85, 247, 0.38),
+    0 0 24px rgba(56, 189, 248, 0.22);
 }
 
 .holo-gradient-bg {
@@ -55,13 +80,28 @@
   100% { background-position: 0% 50%; }
 }
 
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 12, 30, 0.6);
+  background: rgba(10, 8, 22, 0.7);
 }
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, #ec4899, #8b5cf6, #06b6d4);
