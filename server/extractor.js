@@ -3,8 +3,6 @@ import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 
 const require = createRequire(import.meta.url);
-// Import core parser directly to avoid pdf-parse's index.js test-file side effect
-const pdfParse = require('pdf-parse/lib/pdf-parse.js');
 
 const LIGATURE_MAP = {
   'ﬀ': 'ff',
@@ -48,6 +46,7 @@ export async function extractTextFromBuffer(fileBuffer, filename) {
   const ext = filename.includes('.') ? filename.split('.').pop().toLowerCase() : '';
 
   if (ext === 'pdf') {
+    const pdfParse = require('pdf-parse');
     const data = await pdfParse(fileBuffer);
     return cleanExtractedText(data.text || '');
   }
