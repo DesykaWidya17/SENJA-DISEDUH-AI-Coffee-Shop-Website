@@ -245,9 +245,8 @@ export default function AdminPortal({
 
       {/* FULL-HEIGHT EXECUTIVE SIDEBAR */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 holo-glass-strong border-r border-white/10 p-5 flex flex-col justify-between transition-transform duration-300 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 holo-glass-strong border-r border-white/10 p-5 flex flex-col justify-between transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          }`}
       >
         <div className="space-y-6">
           {/* Sidebar Brand */}
@@ -282,11 +281,10 @@ export default function AdminPortal({
                 <button
                   key={tab.id}
                   onClick={() => selectTab(tab.id)}
-                  className={`w-full px-4 py-3 rounded-2xl text-xs font-bold flex items-center justify-between transition ${
-                    active
-                      ? 'holo-gradient-bg text-white shadow-lg'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                  }`}
+                  className={`w-full px-4 py-3 rounded-2xl text-xs font-bold flex items-center justify-between transition ${active
+                    ? 'holo-gradient-bg text-white shadow-lg'
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    }`}
                 >
                   <span className="flex items-center gap-3">
                     <Icon className="w-4 h-4 shrink-0" />
@@ -705,13 +703,12 @@ export default function AdminPortal({
                           <span className="text-slate-400">({rsv.customerPhone})</span>
                         </div>
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                            rsv.status === 'Terkonfirmasi'
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : rsv.status === 'Selesai'
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${rsv.status === 'Terkonfirmasi'
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : rsv.status === 'Selesai'
                               ? 'bg-cyan-500/20 text-cyan-200'
                               : 'bg-amber-500/20 text-amber-200'
-                          }`}
+                            }`}
                         >
                           {rsv.status}
                         </span>
@@ -765,11 +762,10 @@ export default function AdminPortal({
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-white text-sm">{u.name}</span>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                                u.isVerified === false
-                                  ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
-                                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                              }`}
+                              className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${u.isVerified === false
+                                ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                                }`}
                             >
                               {u.isVerified === false ? 'Belum Aktivasi WA' : 'Aktif'}
                             </span>
@@ -803,22 +799,20 @@ export default function AdminPortal({
                       <button
                         type="button"
                         onClick={() => setFinType('income')}
-                        className={`py-2 rounded-xl font-bold border ${
-                          finType === 'income'
-                            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
-                            : 'bg-white/5 border-white/10 text-slate-400'
-                        }`}
+                        className={`py-2 rounded-xl font-bold border ${finType === 'income'
+                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                          : 'bg-white/5 border-white/10 text-slate-400'
+                          }`}
                       >
                         + Pemasukan
                       </button>
                       <button
                         type="button"
                         onClick={() => setFinType('expense')}
-                        className={`py-2 rounded-xl font-bold border ${
-                          finType === 'expense'
-                            ? 'bg-rose-500/20 border-rose-400 text-rose-300'
-                            : 'bg-white/5 border-white/10 text-slate-400'
-                        }`}
+                        className={`py-2 rounded-xl font-bold border ${finType === 'expense'
+                          ? 'bg-rose-500/20 border-rose-400 text-rose-300'
+                          : 'bg-white/5 border-white/10 text-slate-400'
+                          }`}
                       >
                         - Pengeluaran
                       </button>
@@ -994,11 +988,10 @@ export default function AdminPortal({
                       <button
                         key={p}
                         onClick={() => runMultiAgentDiscussion(p)}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-                          reportPeriod === p
-                            ? 'holo-gradient-bg text-white shadow'
-                            : 'text-slate-300 hover:bg-white/10'
-                        }`}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition ${reportPeriod === p
+                          ? 'holo-gradient-bg text-white shadow'
+                          : 'text-slate-300 hover:bg-white/10'
+                          }`}
                       >
                         Laporan {p}
                       </button>
@@ -1029,9 +1022,8 @@ export default function AdminPortal({
                 {discussionLog.map((item, index) => (
                   <div
                     key={index}
-                    className={`holo-glass rounded-3xl p-5 space-y-2.5 ${
-                      index === discussionLog.length - 1 ? 'md:col-span-2 border-pink-400/40 bg-fuchsia-950/20' : ''
-                    }`}
+                    className={`holo-glass rounded-3xl p-5 space-y-2.5 ${index === discussionLog.length - 1 ? 'md:col-span-2 border-pink-400/40 bg-fuchsia-950/20' : ''
+                      }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-display font-bold text-sm text-white">{item.agent}</span>
@@ -1069,7 +1061,7 @@ export default function AdminPortal({
             <div className="space-y-6">
               <div className="holo-glass rounded-3xl p-6 space-y-3">
                 <h2 className="font-display text-xl font-bold text-white">
-                  Arsitektur Prompting R-C-T-F & Koneksi WhatsApp Cloud API
+                  Arsitektur Prompting RCTF & Koneksi WhatsApp Cloud API
                 </h2>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Seluruh logika website, chatbot looping anti-dead-end, dan multi-agent team disusun menggunakan kerangka{' '}
