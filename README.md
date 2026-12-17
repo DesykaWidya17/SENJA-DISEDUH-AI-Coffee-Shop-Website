@@ -46,6 +46,14 @@ Website manajemen dan pemesanan coffee shop modern bertema **Holographic Sunset 
 5. Buka browser ke `http://localhost:5173`.
 
 ---
+## 🤖 Chatbot Architecture (RAG)
+Chatbot pada project ini menggunakan pendekatan **Retrieval-Augmented Generation (RAG)**, sehingga jawaban yang dihasilkan bersumber langsung dari basis pengetahuan (dokumen/database) yang telah disediakan, bukan melalui integrasi Meta Developer.
+
+### Alur Kerja Singkat:
+1. **Indexing:** Dokumen/data sumber dipecah (*chunking*), diubah menjadi *embedding* (vektor), dan disimpan ke dalam *vector database*.
+2. **Retrieval:** Saat pengguna mengirim pertanyaan, sistem mencari potongan informasi paling relevan dari *vector database*.
+3. **Generation:** Konteks yang ditemukan digabungkan dengan pertanyaan pengguna lalu dikirim ke LLM untuk menghasilkan jawaban yang akurat dan sesuai konteks.
+
 
 ## 🐙 Cara Push ke GitHub
 ```bash
